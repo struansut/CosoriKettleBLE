@@ -194,8 +194,13 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
     }
 
     case ESP_GATTC_NOTIFY_EVT: {
-      if (param->notify.handle != this->rx_char_handle_)
+      ESP_LOGI(TAG, "GATT notification event: handle=0x%04x, expected=0x%04x, length=%u",
+        param->notify.handle, this->rx_char_handle_, param->notify.value_len);
+
+      if (param->notify.handle != this->rx_char_handle_) {
+        ESP_LOGW(TAG, "Notification received on unexpected handle");
         break;
+      }
 
       // Log full RX packet as hex dump
       std::string hex_str;
