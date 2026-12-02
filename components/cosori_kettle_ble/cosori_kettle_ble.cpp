@@ -99,7 +99,7 @@ void CosoriKettleBLE::setup() {
 void CosoriKettleBLE::dump_config() {
   ESP_LOGCONFIG(TAG, "Cosori Kettle BLE:");
   ESP_LOGCONFIG(TAG, "  MAC Address: %s", this->parent_->address_str());
-  ESP_LOGCONFIG(TAG, "  Update Interval: %ums", this->get_update_interval());
+  ESP_LOGCONFIG(TAG, "  Update Interval: %lu ms", (unsigned long) this->get_update_interval());
   LOG_BINARY_SENSOR("  ", "On Base", this->on_base_binary_sensor_);
   LOG_BINARY_SENSOR("  ", "Heating", this->heating_binary_sensor_);
   LOG_SENSOR("  ", "Temperature", this->temperature_sensor_);
@@ -185,14 +185,12 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
 
       // Send registration handshake
       //this->send_registration_();
-
-      break;
-
       // Reset session counter
       sessionCounter = 0x00;
       this->tx_seq_ = 0;
       this->last_rx_seq_ = 0;
-
+      
+      break;
     }
 
     case ESP_GATTC_NOTIFY_EVT: {
