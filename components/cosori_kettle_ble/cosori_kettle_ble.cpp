@@ -14,6 +14,7 @@ static uint32_t last_diag_ms = 0;
 static bool diag_search_complete = false;
 static bool diag_cccd_write_complete = false;
 static bool diag_notify_registered = false;
+static bool diag_hello_attempted = false;
 
 // BLE UUIDs
 static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
@@ -253,12 +254,13 @@ void CosoriKettleBLE::update() {
     last_diag_ms = now;
 
     ESP_LOGI(TAG,
-             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s",
+             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s"
              this->is_connected() ? "YES" : "NO",
              this->ble_enabled_ ? "YES" : "NO",
              diag_search_complete ? "YES" : "NO",
              diag_cccd_write_complete ? "YES" : "NO",
-             diag_notify_registered ? "YES" : "NO");
+             diag_notify_registered ? "YES" : "NO",
+             diag_hello_attempted ? "YES" : "NO");
 
     ESP_LOGI(TAG,
              "BLE DIAG: RX_handle=0x%04x, TX_handle=0x%04x, CCCD_handle=0x%04x, registration_requested=%s, registration_sent=%s",
@@ -273,6 +275,7 @@ void CosoriKettleBLE::update() {
     uint8_t frame[64];
     size_t len;
     buildHelloFrame(sessionCounter, frame, len);
+    diag_hello_attempted = true;
     this->send_packet_(frame, len);
     ESP_LOGI(TAG, "HELLO transmission attempt finished");
     sessionCounter++;
