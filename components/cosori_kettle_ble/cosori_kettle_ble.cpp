@@ -347,6 +347,7 @@ void CosoriKettleBLE::send_ctrl_(uint8_t seq_base) {
   this->send_packet_(pkt.data(), pkt.size());
 }
 
+
 void CosoriKettleBLE::send_packet_(const uint8_t *data, size_t len) {
   if (this->tx_char_handle_ == 0) {
     ESP_LOGW(TAG, "TX characteristic not ready");
@@ -360,15 +361,19 @@ void CosoriKettleBLE::send_packet_(const uint8_t *data, size_t len) {
     snprintf(buf, sizeof(buf), "%02x%s", data[i], (i < len - 1) ? ":" : "");
     hex_str += buf;
   }
-  ESP_LOGD(TAG, "TX: %s", hex_str.c_str());
+  ESP_LOGI(TAG, "TX packet: length=%u, data=%s", (unsigned int) len, hex_str.c_str());
 
   auto status = esp_ble_gattc_write_char(this->parent_->get_gattc_if(), this->parent_->get_conn_id(),
                                           this->tx_char_handle_, len, const_cast<uint8_t *>(data),
                                           ESP_GATT_WRITE_TYPE_NO_RSP, ESP_GATT_AUTH_REQ_NONE);
+  ESP_LOGI(TAG, "TX write request: %s (status=%d)",
+           status == ESP_OK ? "ACCEPTED" : "FAILED", status);
+
   if (status) {
     ESP_LOGW(TAG, "Error sending packet, status=%d", status);
   }
 }
+
 
 // ============================================================================
 // Low-level Frame Builders (FIX FOR LINKER ERROR)
