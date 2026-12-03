@@ -9,6 +9,12 @@ namespace cosori_kettle_ble {
 
 static const char *const TAG = "cosori_kettle_ble";
 
+// Temporary BLE diagnostics
+static uint32_t last_diag_ms = 0;
+static bool diag_search_complete = false;
+static bool diag_cccd_write_complete = false;
+static bool diag_notify_registered = false;
+
 // BLE UUIDs
 static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
 static const char *COSORI_RX_CHAR_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
@@ -127,10 +133,14 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
       this->status_received_ = false;
       this->no_response_count_ = 0;
       this->target_setpoint_initialized_ = false;
+      diag_search_complete = false;
+      diag_cccd_write_complete = false;
+      diag_notify_registered = false;
       break;
 
     case ESP_GATTC_SEARCH_CMPL_EVT: {
       ESP_LOGI(TAG, "Service search complete");
+      diag_search_complete = true;
 
       // These UUIDs are 16-bit UUIDs in Bluetooth base UUID format
       // 0000fff0-0000-1000-8000-00805f9b34fb = 0xfff0
@@ -179,7 +189,8 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
       break;
     }
 
-    case ESP_GATTC_REG_FOR_NOTIFY_EVT: {
+    case ESP_GATTC_REG_FOR_NOTIFY_EVT: {      
+      diag_notify_registered = true;
       this->node_state = esp32_ble_tracker::ClientState::ESTABLISHED;
       ESP_LOGI(TAG, "Registered for notifications, sending registration handshake");
 
@@ -221,6 +232,7 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
     }
 
     case ESP_GATTC_WRITE_DESCR_EVT: {
+      diag_cccd_write_complete = true;
       ESP_LOGI(TAG, "CCCD write complete");
       this->node_state = esp32_ble_tracker::ClientState::ESTABLISHED;
       this->start_registration_requested_ = true;
@@ -235,6 +247,27 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
 }
 
 void CosoriKettleBLE::update() {
+  // Temporary diagnostic: repeat BLE state every 5 seconds
+  uint32_t now = millis();
+  if (now - last_diag_ms >= 5000) {
+    last_diag_ms = now;
+
+    ESP_LOGI(TAG,
+             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s",
+             this->is_connected() ? "YES" : "NO",
+             this->ble_enabled_ ? "YES" : "NO",
+             diag_search_complete ? "YES" : "NO",
+             diag_cccd_write_complete ? "YES" : "NO",
+             diag_notify_registered ? "YES" : "NO");
+
+    ESP_LOGI(TAG,
+             "BLE DIAG: RX_handle=0x%04x, TX_handle=0x%04x, CCCD_handle=0x%04x, registration_requested=%s, registration_sent=%s",
+             this->rx_char_handle_,
+             this->tx_char_handle_,
+             this->cccd_handle_,
+             this->start_registration_requested_ ? "YES" : "NO",
+             this->registration_sent_ ? "YES" : "NO");
+  }
   if (this->start_registration_requested_ && !this->registration_sent_) {
     ESP_LOGI(TAG, "Starting registration from update()");
     uint8_t frame[64];
