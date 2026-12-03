@@ -274,6 +274,7 @@ void CosoriKettleBLE::update() {
     size_t len;
     buildHelloFrame(sessionCounter, frame, len);
     this->send_packet_(frame, len);
+    ESP_LOGI(TAG, "HELLO transmission attempt finished");
     sessionCounter++;
 
     this->start_registration_requested_ = false;
