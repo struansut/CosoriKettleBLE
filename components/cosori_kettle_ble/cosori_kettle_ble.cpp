@@ -254,7 +254,7 @@ void CosoriKettleBLE::update() {
     last_diag_ms = now;
 
     ESP_LOGI(TAG,
-             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s"
+             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s",
              this->is_connected() ? "YES" : "NO",
              this->ble_enabled_ ? "YES" : "NO",
              diag_search_complete ? "YES" : "NO",
