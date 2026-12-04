@@ -20,6 +20,8 @@ static bool diag_hello_write_failed = false;
 static uint32_t diag_notification_count = 0;
 static uint32_t diag_notification_bytes = 0;
 static uint16_t diag_last_notification_handle = 0;
+static int diag_cccd_status = -1;
+static uint16_t diag_cccd_result_handle = 0;
 
 // BLE UUIDs
 static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
@@ -263,6 +265,8 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
     case ESP_GATTC_WRITE_DESCR_EVT: {
       ESP_LOGI(TAG, "CCCD RESULT: status=%d, handle=0x%04x",
                param->write.status, param->write.handle);
+      diag_cccd_status = param->write.status;
+      diag_cccd_result_handle = param->write.handle;
       
       diag_cccd_write_complete = true;
       ESP_LOGI(TAG, "CCCD write complete");
@@ -289,6 +293,11 @@ void CosoriKettleBLE::update() {
              (unsigned long) diag_notification_count,
              (unsigned long) diag_notification_bytes,
              diag_last_notification_handle);
+
+    ESP_LOGI(TAG,
+             "BLE DIAG: CCCD result_status=%d, result_handle=0x%04x",
+             diag_cccd_status,
+             diag_cccd_result_handle);
     
     ESP_LOGI(TAG,
              "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s, write_accepted=%s, write_failed=%s",
