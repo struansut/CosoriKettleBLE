@@ -17,6 +17,9 @@ static bool diag_notify_registered = false;
 static bool diag_hello_attempted = false;
 static bool diag_hello_write_accepted = false;
 static bool diag_hello_write_failed = false;
+static uint32_t diag_notification_count = 0;
+static uint32_t diag_notification_bytes = 0;
+static uint16_t diag_last_notification_handle = 0;
 
 // BLE UUIDs
 static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
@@ -208,6 +211,9 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
     }
 
     case ESP_GATTC_NOTIFY_EVT: {
+      diag_notification_count++;
+      diag_notification_bytes += param->notify.value_len;
+      diag_last_notification_handle = param->notify.handle;
       ESP_LOGI(TAG, "GATT notification event: handle=0x%04x, expected=0x%04x, length=%u",
         param->notify.handle, this->rx_char_handle_, param->notify.value_len);
 
@@ -273,6 +279,12 @@ void CosoriKettleBLE::update() {
              this->cccd_handle_,
              this->start_registration_requested_ ? "YES" : "NO",
              this->registration_sent_ ? "YES" : "NO");
+    
+    ESP_LOGI(TAG,
+             "BLE DIAG: notifications=%lu, RX_bytes=%lu, last_RX_handle=0x%04x",
+             (unsigned long) diag_notification_count,
+             (unsigned long) diag_notification_bytes,
+             diag_last_notification_handle);
   }
   if (this->start_registration_requested_ && !this->registration_sent_) {
     ESP_LOGI(TAG, "Starting registration from update()");
