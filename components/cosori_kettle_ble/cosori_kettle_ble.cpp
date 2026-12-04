@@ -169,12 +169,34 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
         break;
       }
 
+            this->tx_char_handle_ = tx_chr->handle;
+
+      // Register for notifications first
+      auto status = esp_ble_gattc_register_for_notify(
+          gattc_if,
+          this->parent_->get_remote_bda(),
+          rx_chr->handle);
+
+      if (status != ESP_OK) {
+        ESP_LOGE(TAG, "Notification registration request failed: %s",
+                 esp_err_to_name(status));
+        break;
+      }
+
+      // Enable notifications through the CCCD
       auto cccd_uuid = esp32_ble_tracker::ESPBTUUID::from_uint16(0x2902);
       auto *cccd = rx_chr->get_descriptor(cccd_uuid);
-      if (cccd) {
-        this->cccd_handle_ = cccd->handle;
-        uint8_t enable_notify[2] = {0x01, 0x00};
-        esp_ble_gattc_write_char_descr(
+
+      if (cccd == nullptr) {
+        ESP_LOGE(TAG, "CCCD descriptor not found");
+        break;
+      }
+
+      this->cccd_handle_ = cccd->handle;
+
+      uint8_t enable_notify[2] = {0x01, 0x00};
+
+      status = esp_ble_gattc_write_char_descr(
           gattc_if,
           this->parent_->get_conn_id(),
           this->cccd_handle_,
@@ -182,13 +204,11 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
           enable_notify,
           ESP_GATT_WRITE_TYPE_RSP,
           ESP_GATT_AUTH_REQ_NONE);
-        ESP_LOGI(TAG, "Wrote CCCD (enable notifications)");
+
+      if (status != ESP_OK) {
+        ESP_LOGE(TAG, "CCCD write request failed: %s",
+                 esp_err_to_name(status));
       }
-
-      this->tx_char_handle_ = tx_chr->handle;
-
-      // Register for notifications
-      auto status = esp_ble_gattc_register_for_notify(gattc_if, this->parent_->get_remote_bda(), rx_chr->handle);
       if (status) {
         ESP_LOGW(TAG, "esp_ble_gattc_register_for_notify failed, status=%d", status);
       }
