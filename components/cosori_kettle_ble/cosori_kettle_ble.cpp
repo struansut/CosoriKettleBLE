@@ -36,7 +36,7 @@ static const uint8_t DEVICE_ID[] = {
   0x64,0x31
 };
 static const size_t DEVICE_ID_LEN = sizeof(DEVICE_ID);
-static const size_t DEVICE_ID_LEN = sizeof(DEVICE_ID);
+
 
 // Session Counter
 uint8_t sessionCounter = 0x00;
