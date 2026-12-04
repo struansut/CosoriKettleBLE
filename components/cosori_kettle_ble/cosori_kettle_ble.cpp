@@ -241,6 +241,9 @@ void CosoriKettleBLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_i
     }
 
     case ESP_GATTC_WRITE_DESCR_EVT: {
+      ESP_LOGI(TAG, "CCCD RESULT: status=%d, handle=0x%04x",
+               param->write.status, param->write.handle);
+      
       diag_cccd_write_complete = true;
       ESP_LOGI(TAG, "CCCD write complete");
       this->node_state = esp32_ble_tracker::ClientState::ESTABLISHED;
