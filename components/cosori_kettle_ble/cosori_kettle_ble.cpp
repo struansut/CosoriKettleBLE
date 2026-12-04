@@ -262,6 +262,12 @@ void CosoriKettleBLE::update() {
     last_diag_ms = now;
 
     ESP_LOGI(TAG,
+             "BLE DIAG: notifications=%lu, RX_bytes=%lu, last_RX_handle=0x%04x",
+             (unsigned long) diag_notification_count,
+             (unsigned long) diag_notification_bytes,
+             diag_last_notification_handle);
+    
+    ESP_LOGI(TAG,
              "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s, write_accepted=%s, write_failed=%s",
              this->is_connected() ? "YES" : "NO",
              this->ble_enabled_ ? "YES" : "NO",
@@ -279,12 +285,6 @@ void CosoriKettleBLE::update() {
              this->cccd_handle_,
              this->start_registration_requested_ ? "YES" : "NO",
              this->registration_sent_ ? "YES" : "NO");
-    
-    ESP_LOGI(TAG,
-             "BLE DIAG: notifications=%lu, RX_bytes=%lu, last_RX_handle=0x%04x",
-             (unsigned long) diag_notification_count,
-             (unsigned long) diag_notification_bytes,
-             diag_last_notification_handle);
   }
   if (this->start_registration_requested_ && !this->registration_sent_) {
     ESP_LOGI(TAG, "Starting registration from update()");
