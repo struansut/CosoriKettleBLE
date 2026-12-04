@@ -256,15 +256,15 @@ void CosoriKettleBLE::update() {
     last_diag_ms = now;
 
     ESP_LOGI(TAG,
-             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s, write_accepted=%s, write_failed=%s"",
+             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s, write_accepted=%s, write_failed=%s",
              this->is_connected() ? "YES" : "NO",
              this->ble_enabled_ ? "YES" : "NO",
              diag_search_complete ? "YES" : "NO",
              diag_cccd_write_complete ? "YES" : "NO",
              diag_notify_registered ? "YES" : "NO",
-             diag_hello_attempted ? "YES" : "NO");
+             diag_hello_attempted ? "YES" : "NO",
              diag_hello_write_accepted ? "YES" : "NO",
-             diag_hello_write_failed ? "YES" : "NO"
+             diag_hello_write_failed ? "YES" : "NO");
 
     ESP_LOGI(TAG,
              "BLE DIAG: RX_handle=0x%04x, TX_handle=0x%04x, CCCD_handle=0x%04x, registration_requested=%s, registration_sent=%s",
