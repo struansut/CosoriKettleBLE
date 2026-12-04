@@ -15,6 +15,8 @@ static bool diag_search_complete = false;
 static bool diag_cccd_write_complete = false;
 static bool diag_notify_registered = false;
 static bool diag_hello_attempted = false;
+static bool diag_hello_write_accepted = false;
+static bool diag_hello_write_failed = false;
 
 // BLE UUIDs
 static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
@@ -254,13 +256,15 @@ void CosoriKettleBLE::update() {
     last_diag_ms = now;
 
     ESP_LOGI(TAG,
-             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s",
+             "BLE DIAG: connected=%s, enabled=%s, search=%s, CCCD_write=%s, notify_registered=%s, hello_attempted=%s, write_accepted=%s, write_failed=%s"",
              this->is_connected() ? "YES" : "NO",
              this->ble_enabled_ ? "YES" : "NO",
              diag_search_complete ? "YES" : "NO",
              diag_cccd_write_complete ? "YES" : "NO",
              diag_notify_registered ? "YES" : "NO",
              diag_hello_attempted ? "YES" : "NO");
+             diag_hello_write_accepted ? "YES" : "NO",
+             diag_hello_write_failed ? "YES" : "NO"
 
     ESP_LOGI(TAG,
              "BLE DIAG: RX_handle=0x%04x, TX_handle=0x%04x, CCCD_handle=0x%04x, registration_requested=%s, registration_sent=%s",
@@ -370,6 +374,9 @@ void CosoriKettleBLE::send_packet_(const uint8_t *data, size_t len) {
   auto status = esp_ble_gattc_write_char(this->parent_->get_gattc_if(), this->parent_->get_conn_id(),
                                           this->tx_char_handle_, len, const_cast<uint8_t *>(data),
                                           ESP_GATT_WRITE_TYPE_NO_RSP, ESP_GATT_AUTH_REQ_NONE);
+  diag_hello_write_accepted = (status == ESP_OK);
+  diag_hello_write_failed = (status != ESP_OK);
+  
   ESP_LOGI(TAG, "TX write request: %s (status=%d)",
            status == ESP_OK ? "ACCEPTED" : "FAILED", status);
 
