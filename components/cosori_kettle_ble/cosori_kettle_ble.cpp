@@ -28,53 +28,47 @@ static const char *COSORI_SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
 static const char *COSORI_RX_CHAR_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
 static const char *COSORI_TX_CHAR_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 
-// ASCII Identity
+// ASCII Identity captured from the working phone handshake
 static const uint8_t DEVICE_ID[] = {
   0x39,0x33,0x62,0x63,0x63,0x30,0x35,0x38,0x35,0x39,
-  0x32,0x36,0x33,0x33,0x34,0x32,0x37,0x63,0x31,0x65,
-  0x36,0x66,0x61,0x32,0x38,0x64,0x36,0x64,0x34,0x32,
-  0x35,0x64,0x31
+  0x32,0x63,0x33,0x34,0x32,0x37,0x63,0x31,0x65,0x36,
+  0x66,0x61,0x32,0x38,0x64,0x36,0x64,0x34,0x32,0x35,
+  0x64,0x31
 };
+static const size_t DEVICE_ID_LEN = sizeof(DEVICE_ID);
 static const size_t DEVICE_ID_LEN = sizeof(DEVICE_ID);
 
 // Session Counter
 uint8_t sessionCounter = 0x00;
 
-//Checksum Function
 uint8_t cosoriChecksum(const uint8_t *data, size_t len) {
   uint8_t sum = 0;
   for (size_t i = 0; i < len; i++) {
     sum += data[i];
   }
-  return sum;
+  return static_cast<uint8_t>(~sum);
 }
-
-
 
 // Dynamic registration handshake (HELLO_MIN) 
 void buildHelloFrame(uint8_t counter, uint8_t *out, size_t &outLen) {
-  out[0] = 0xA5;         // Frame start
-  out[1] = 0x22;         // Write type
-  out[2] = counter;     // Sequence
-  out[3] = 0x24;        // Payload length = 24
-  out[4] = 0x00;        // Length high byte
-  out[5] = 0x00;        // Checksum placeholder
+  out[0] = 0xA5;
+  out[1] = 0x22;
+  out[2] = counter;
+  out[3] = 0x24;
+  out[4] = 0x00;
+  out[5] = 0x00;  // Checksum placeholder
 
-  // Fixed HELLO flags from capture
-  out[6]  = 0x01;
-  out[7]  = 0x80;
-  out[8]  = 0xD1;
-  out[9]  = 0x00;
-  out[10] = 0x00;
+  out[6] = 0x01;
+  out[7] = 0x80;
+  out[8] = 0xD1;
+  out[9] = 0x00;
 
+  // Identity starts immediately after the fixed HELLO fields
+  memcpy(&out[10], DEVICE_ID, DEVICE_ID_LEN);
 
-  // 32-byte ASCII device identity
-  memcpy(&out[11], DEVICE_ID, DEVICE_ID_LEN);
+  outLen = 10 + DEVICE_ID_LEN;
 
-  // Total length = 6 + 36 = 42
-  outLen = 11 + DEVICE_ID_LEN;
-
-  // Compute checksum LAST
+  // Calculate checksum last
   out[5] = cosoriChecksum(out, outLen);
 }
 
